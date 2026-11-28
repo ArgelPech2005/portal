@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis proyectos</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{min-height:100vh;display:flex;justify-content:center;padding:12vh 16px 40px;
+    background:#07122b;color:#eef3ff;font-family:system-ui,'Segoe UI',sans-serif}
+  main{width:100%;max-width:560px}
+  h1{font-size:2rem;text-align:center}
+  .sub{text-align:center;color:#9fb0d6;margin:8px 0 28px}
+  form{display:flex;gap:8px}
+  .caja{flex:1;min-width:0;display:flex;align-items:center;background:#0d1f45;border:1px solid #2b3f72;border-radius:12px;padding:0 14px}
+  .caja:focus-within{border-color:#5ce1e6}
+  .dominio{color:#9fb0d6;white-space:nowrap}
+  input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;padding:14px 2px}
+  button{border:0;border-radius:12px;padding:0 20px;background:#ffb547;color:#07122b;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer}
+  .error{min-height:1.5em;color:#ff8f82;margin:8px 0}
+  ul{list-style:none;display:grid;gap:10px}
+  ul a{display:block;padding:14px 18px;border-radius:12px;background:#0d1f45;border:1px solid #2b3f72;color:inherit;text-decoration:none}
+  ul a:hover,ul a:focus-visible,ul a.elegido{border-color:#5ce1e6;background:#14295a}
+  ul a strong{display:block}
+  ul a span{font-size:.85rem;color:#9fb0d6;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mis proyectos</h1>
+  <p class="sub">Escribe el nombre o elige uno de la lista</p>
+
+  <form id="formulario" autocomplete="off">
+    <label class="caja">
+      <span class="dominio" id="dominio"></span>
+      <input id="busqueda" placeholder="nombre del proyecto" aria-label="Nombre del proyecto" autofocus spellcheck="false" autocapitalize="off">
+    </label>
+    <button type="submit">Entrar</button>
+  </form>
+  <p class="error" id="error" role="alert"></p>
+  <ul id="lista"></ul>
+</main>
+
+<script>
+/* ===== CONFIGURA AQUÍ ===== */
+const DOMINIO = 'zentrix.qd.je';   // solo es el texto que se muestra
+
+// nombre = lo que se ve y se escribe; url = a dónde lleva
+// Puede ser una carpeta de tu dominio ('/jaya/') o una dirección completa ('https://otro-sitio.com/pagina/')
+const PROYECTOS = [
+  { nombre: 'LAexpo',    url: '/LAexpo/' },
+  { nombre: 'expo-jaya', url: '/expo-jaya/' },
+  { nombre: 'jaya',      url: '/jaya/' }
+];
+/* ========================== */
+
+const entrada = document.getElementById('busqueda');
+const lista = document.getElementById('lista');
+const error = document.getElementById('error');
+let visibles = [], elegido = 0;
+
+document.getElementById('dominio').textContent = DOMINIO + '/';
+
+function pintar() {
+  const texto = entrada.value.trim().toLowerCase();
+  // primero los que empiezan con lo escrito, luego los que lo contienen
+  visibles = PROYECTOS
+    .filter(p => p.nombre.toLowerCase().includes(texto))
+    .sort((a, b) => b.nombre.toLowerCase().startsWith(texto) - a.nombre.toLowerCase().startsWith(texto));
+  // si el nombre coincide exacto, se elige ese
+  elegido = Math.max(0, visibles.findIndex(p => p.nombre.toLowerCase() === texto));
+
+  lista.replaceChildren(...visibles.map(p => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    const titulo = document.createElement('strong');
+    const ruta = document.createElement('span');
+    a.href = p.url;
+    titulo.textContent = p.nombre;
+    ruta.textContent = p.url.startsWith('/') ? DOMINIO + p.url : p.url;
+    a.append(titulo, ruta);
+    li.append(a);
+    return li;
+  }));
+  marcar();
+  error.textContent = visibles.length ? '' : 'No hay ningún proyecto con ese nombre.';
+}
+
+function marcar() {
+  lista.querySelectorAll('a').forEach((a, i) =>
+    a.classList.toggle('elegido', i === elegido && entrada.value.trim() !== ''));
+}
+
+entrada.addEventListener('input', pintar);
+
+entrada.addEventListener('keydown', e => {
+  if (!visibles.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    elegido = (elegido + (e.key === 'ArrowDown' ? 1 : -1) + visibles.length) % visibles.length;
+    marcar();
+  } else if (e.key === 'Tab' && !e.shiftKey && entrada.value && entrada.value !== visibles[elegido].nombre) {
+    e.preventDefault();               // Tab completa el nombre
+    entrada.value = visibles[elegido].nombre;
+    pintar();
+  }
+});
+
+document.getElementById('formulario').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!entrada.value.trim()) { error.textContent = 'Escribe el nombre de un proyecto.'; return; }
+  if (visibles.length) location.href = visibles[elegido].url;
+});
+
+pintar();
+</script>
+</body>
+</html>
